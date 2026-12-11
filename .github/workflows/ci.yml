@@ -1,0 +1,61 @@
+# Runs automatically on every push and pull request, and once a week,
+# so you are told if new vulnerabilities show up in the packages you use.
+name: CI
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "17 6 * * 1"   # Mondays at 06:17 UTC
+  workflow_dispatch:       # adds a "Run workflow" button under Actions
+
+permissions:
+  contents: read           # the workflow can only read the code, not change anything
+
+jobs:
+  tests:
+    name: Tests (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install the packages the tests need
+        run: python -m pip install numpy pillow
+      - name: Run the tests
+        run: |
+          python tests/test_offline.py
+          python tests/test_tempo.py
+          python tests/test_interactive.py
+          python tests/test_render.py 120 34 rainbow cover
+          python tests/test_mac.py
+          python tests/test_keyboard_auto.py
+
+  security:
+    name: Security (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install tools
+        run: python -m pip install pip-audit bandit
+      # pip-audit checks the packages in requirements.txt for known vulnerabilities.
+      # It runs on all three systems, because Windows and Mac use different packages.
+      - name: Known vulnerabilities in packages (pip-audit)
+        run: pip-audit -r requirements.txt
+      # bandit reads the code and looks for dangerous patterns. Only medium and high
+      # severity fail the build; low severity is mostly noise (see README).
+      - name: Dangerous patterns in the code (bandit)
+        if: runner.os == 'Linux'
+        run: bandit -ll -x ./tests strike7_visualizer.py

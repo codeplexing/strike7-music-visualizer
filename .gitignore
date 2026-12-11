@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+.venv/
+cover_test.png
+shot_*.png

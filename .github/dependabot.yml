@@ -1,0 +1,12 @@
+# Dependabot automatically suggests updates (as pull requests) when the packages or
+# GitHub Actions get new versions, for example security fixes in Pillow.
+version: 2
+updates:
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
